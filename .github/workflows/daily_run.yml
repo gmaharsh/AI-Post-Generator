@@ -1,0 +1,47 @@
+# ─── AI Post Generator App ─────────────────────────────────────────────────────
+
+# Cron Job (runs at 6:00 AM EST = 11:00 AM UTC)
+# Add this to your crontab: crontab -e
+# 0 11 * * * cd /path/to/Mrunali/backend && /path/to/.venv/bin/python run.py >> /tmp/post_agent.log 2>&1
+
+name: Daily AI Post Generator
+on:
+  schedule:
+    - cron: '0 11 * * *'   # 6:00 AM EST (11:00 AM UTC)
+  workflow_dispatch:        # Allow manual trigger from GitHub UI
+
+jobs:
+  run-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v4
+        with:
+          version: "latest"
+
+      - name: Install dependencies
+        run: cd backend && uv venv && source .venv/bin/activate && uv pip install -r requirements.txt
+        shell: bash
+
+      - name: Run AI Post Agent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          TWILIO_PHONE_NUMBER: ${{ secrets.TWILIO_PHONE_NUMBER }}
+          USER_PHONE_NUMBER: ${{ secrets.USER_PHONE_NUMBER }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          LANGCHAIN_TRACING_V2: "true"
+          LANGCHAIN_API_KEY: ${{ secrets.LANGCHAIN_API_KEY }}
+          LANGCHAIN_PROJECT: "mrunali-post-gen"
+          DATABASE_URL: "sqlite:///./data/memory.sqlite3"
+        run: |
+          cd backend
+          source .venv/bin/activate
+          python run.py
+        shell: bash
